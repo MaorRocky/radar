@@ -6,6 +6,7 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 from langfuse import Langfuse
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from pydantic import Field
 
 from radar import cycle as cycle_module
 from radar.agent import build_agent
@@ -16,8 +17,14 @@ from radar.telegram import TelegramError
 
 
 class ScriptedModel(GenericFakeChatModel):
+    seen: list = Field(default_factory=list)  # the messages of each call
+
     def bind_tools(self, tools, **kwargs):
         return self
+
+    def _generate(self, messages, *args, **kwargs):
+        self.seen.append(messages)
+        return super()._generate(messages, *args, **kwargs)
 
 
 def reply(content="", tool_calls=()):
@@ -141,6 +148,18 @@ async def test_undelivered_alert_is_retried(radar_with, make_item, make_alert, s
     await radar.run_cycle()  # nothing new, but the queued alert still goes out
     assert radar.telegram.sent == ["Big news"]
     assert store.undelivered() == []
+
+
+async def test_min_score_sets_the_bar_in_prompt_and_code(settings, make_item, make_alert):
+    settings.min_score = 65
+    final = Decision(alerts=[make_alert(score=70)], reasoning="").model_dump_json()
+    model = ScriptedModel(messages=iter([reply(final)]))
+    agent = build_agent(settings, model=model, investigator_model=model)
+    result = await agent.ainvoke({"messages": [("user", "go")]})
+
+    assert "The user's bar is 65:" in model.seen[0][0].text
+    decision = result["structured_response"]
+    assert len(select_alerts(decision, [make_item()], settings.min_score, room=5)) == 1
 
 
 def test_limits_are_enforced_in_code(make_item, make_alert):
