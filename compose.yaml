@@ -1,0 +1,13 @@
+services:
+  radar:
+    build: .
+    env_file: .env
+    environment:
+      LANGFUSE_TRACING_ENVIRONMENT: production
+    volumes:
+      - radar-data:/app/data
+      - ./interests.toml:/app/interests.toml:ro
+    restart: unless-stopped
+
+volumes:
+  radar-data:

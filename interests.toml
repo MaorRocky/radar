@@ -1,0 +1,30 @@
+# What Radar watches, and what it knows about you. Edit this first.
+about_me = """
+A developer learning to build AI agents and run them in production.
+"""
+
+topics = [
+  "AI agents: frameworks, design patterns, memory, tool use",
+  "LangGraph, LangChain and Deep Agents",
+  "LLM evaluation and observability",
+  "Major model releases and pricing changes",
+]
+
+ignore = [
+  "Funding rounds and company gossip",
+  "Patch releases that only fix small bugs",
+  "Papers with small benchmark gains and no practical use",
+]
+
+github_repos = [
+  "langchain-ai/deepagents",
+  "langchain-ai/langgraph",
+  "langfuse/langfuse",
+  "modelcontextprotocol/modelcontextprotocol",
+]
+
+# Syntax: https://info.arxiv.org/help/api/user-manual.html#query_details
+arxiv_query = 'cat:cs.AI AND (abs:"LLM agents" OR abs:"tool use" OR abs:"agent memory")'
+
+hn_min_points = 100
+max_age_days = 3
