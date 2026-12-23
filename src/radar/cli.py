@@ -32,8 +32,8 @@ def main() -> None:
 @asynccontextmanager
 async def open_radar() -> AsyncIterator[Radar]:
     settings = Settings()
-    if not settings.anthropic_api_key:
-        raise typer.BadParameter("ANTHROPIC_API_KEY is not set. Copy .env.example to .env first.")
+    if not settings.openrouter_api_key:
+        raise typer.BadParameter("OPENROUTER_API_KEY is not set. Copy .env.example to .env first.")
     interests = Interests.load(settings.interests_path)
     store, telegram = Store(settings.db_path), Telegram.from_settings(settings)
     obs = Observability.from_settings(settings)

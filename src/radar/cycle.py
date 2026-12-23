@@ -4,12 +4,10 @@ import logging
 import time
 from dataclasses import dataclass
 
-from langchain_core.callbacks import UsageMetadataCallbackHandler
-
 from radar.agent import build_prompt
 from radar.config import Interests, Settings
 from radar.models import Alert, Decision, Item
-from radar.observability import CycleTrace, Observability
+from radar.observability import CycleTrace, Observability, SpendTracker
 from radar.sources import collect
 from radar.store import Store
 from radar.telegram import Telegram, TelegramError, format_alert
@@ -51,6 +49,7 @@ class Radar:
             "failed_sources": len(failed_sources),
             "alerts": 0,
             "tokens": 0,
+            "cost_usd": 0.0,
         }
         if not candidates:
             return {"skipped": "nothing new"}
@@ -72,15 +71,16 @@ class Radar:
         }
 
     async def _decide(self, trace: CycleTrace, metrics: dict, items: list[Item]) -> Decision:
-        usage = UsageMetadataCallbackHandler()
+        spend = SpendTracker()
         prompt = build_prompt(self.interests, self.store.recent_alerts(), items)
         try:
             result = await self.agent.ainvoke(
                 {"messages": [{"role": "user", "content": prompt}]},
-                config={"callbacks": [usage, *trace.callbacks], "recursion_limit": 150},
+                config={"callbacks": [spend, *trace.callbacks], "recursion_limit": 150},
             )
         finally:  # a failed run still cost tokens
-            metrics["tokens"] = sum(u["total_tokens"] for u in usage.usage_metadata.values())
+            metrics["tokens"] = spend.tokens
+            metrics["cost_usd"] = round(spend.cost_usd, 4)
             self.store.add_tokens(metrics["tokens"])
         decision = result.get("structured_response")
         if decision is None:

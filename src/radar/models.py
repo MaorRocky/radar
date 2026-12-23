@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Item(BaseModel):
@@ -15,6 +15,8 @@ class Item(BaseModel):
 
 
 class Alert(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # strict schemas need this
+
     item_id: str = Field(description="Exact id of the candidate this alert is about")
     headline: str = Field(description="Under 90 characters")
     summary: str = Field(description="What happened, in 2-3 plain sentences")
@@ -24,6 +26,8 @@ class Alert(BaseModel):
 
 class Decision(BaseModel):
     """The agent's final answer. An empty `alerts` list is a normal, good outcome."""
+
+    model_config = ConfigDict(extra="forbid")
 
     alerts: list[Alert]
     reasoning: str = Field(description="Two sentences on what was picked and what was left out")

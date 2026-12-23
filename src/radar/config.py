@@ -10,10 +10,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 
-    anthropic_api_key: SecretStr | None = None
-    model: str = "claude-opus-5-6"
-    investigator_model: str = "claude-sonnet-5-6"
-    fallback_model: str = "claude-opus-5-5"  # used when the main model errors or refuses
+    openrouter_api_key: SecretStr | None = None
+    model: str = "openai/gpt-6-luna"
+    investigator_model: str = "openai/gpt-6-luna"
+    fallback_model: str = "anthropic/claude-haiku-5.5"  # used when the main model errors or refuses
 
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: int | None = None

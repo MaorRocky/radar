@@ -6,17 +6,38 @@ LangChain callback, and the product metrics are attached to the same trace as sc
 
 import logging
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.outputs import LLMResult
 from langfuse import Langfuse, propagate_attributes
 from langfuse.langchain import CallbackHandler
 
 from radar.config import Settings
 
 log = logging.getLogger(__name__)
+
+
+class SpendTracker(BaseCallbackHandler):
+    """Adds up tokens and OpenRouter's reported cost across the agent and its sub-agents."""
+
+    def __init__(self) -> None:
+        self.tokens = 0
+        self.cost_usd = 0.0
+        self._lock = threading.Lock()  # sub-agents finish in parallel
+
+    def on_llm_end(self, response: LLMResult, **kwargs) -> None:
+        for generation in (g for batch in response.generations for g in batch):
+            message = getattr(generation, "message", None)
+            if message is None:
+                continue
+            usage = getattr(message, "usage_metadata", None) or {}
+            with self._lock:
+                self.tokens += usage.get("total_tokens", 0)
+                self.cost_usd += message.response_metadata.get("cost") or 0
 
 
 class CycleTrace:

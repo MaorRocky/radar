@@ -1,7 +1,5 @@
 """End to end through the real Deep Agents graph, with scripted models and no network."""
 
-import json
-
 import httpx
 import pytest
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
@@ -27,7 +25,7 @@ def reply(content="", tool_calls=()):
         content=content,
         tool_calls=list(tool_calls),
         usage_metadata={"input_tokens": 90, "output_tokens": 10, "total_tokens": 100},
-        response_metadata={"model_name": "scripted"},
+        response_metadata={"model_name": "scripted", "cost": 0.01},
     )
 
 
@@ -93,6 +91,7 @@ async def test_investigates_alerts_and_traces(radar_with, make_item, make_alert,
 
     assert radar.telegram.sent == ["Big news"]
     assert result["metrics"]["tokens"] == 300  # two main calls and one sub-agent call
+    assert result["metrics"]["cost_usd"] == 0.03
     assert store.tokens_today() == 300
     assert store.unseen([make_item("hn:1"), make_item("hn:2")]) == []
 
@@ -161,5 +160,7 @@ def test_limits_are_enforced_in_code(make_item, make_alert):
     assert len(select_alerts(decision, items, min_score=75, room=1)) == 1
 
 
-def test_decision_schema_is_flat_json():
-    assert "additionalProperties" not in json.dumps(Decision.model_json_schema())
+def test_decision_schema_is_strict():
+    schema = Decision.model_json_schema()
+    assert schema["additionalProperties"] is False
+    assert schema["$defs"]["Alert"]["additionalProperties"] is False

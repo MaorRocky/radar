@@ -4,8 +4,8 @@ A proactive research agent. It watches Hacker News, arXiv and GitHub releases, i
 looks promising, and messages you on Telegram only when something is worth interrupting you for.
 Your 👍/👎 on each alert shapes what it sends next.
 
-Built with [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview), Claude and
-[Langfuse](https://langfuse.com/docs).
+Built with [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview), GPT-6 Luna through
+[OpenRouter](https://openrouter.ai) and [Langfuse](https://langfuse.com/docs).
 
 ## How a cycle works
 
@@ -37,6 +37,9 @@ uv run radar stats      # local totals and precision
 
 Edit `interests.toml` first: it decides what Radar looks for.
 
+**Models:** set `MODEL`, `INVESTIGATOR_MODEL` and `FALLBACK_MODEL` in `.env` to any
+[OpenRouter model](https://openrouter.ai/models) that supports tools and structured outputs.
+
 **Telegram:** create a bot with [@BotFather](https://t.me/BotFather) and send it any message. Then
 open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `message.chat.id` into
 `TELEGRAM_CHAT_ID`. Without Telegram, alerts print to the terminal.
@@ -51,11 +54,12 @@ latency. These scores are attached to it, ready to chart on a dashboard:
 | `user_feedback` | Your 👍/👎. Its average is the agent's precision, the number to improve |
 | `interrupted` | Whether the cycle messaged you |
 | `candidates`, `alerts` | Items reviewed and alerts accepted |
+| `cost_usd` | What OpenRouter charged for the cycle |
 | `tokens`, `duration_s` | Usage and run time |
 | `cycle_ok`, `failed_sources` | Reliability |
 
-Traces contain your interests and the pages the agent read. If cost shows as zero, add the model's
-price under Langfuse's model settings.
+Traces contain your interests and the pages the agent read. For spending, trust `cost_usd`:
+Langfuse's own cost column may be empty for OpenRouter model names.
 
 ## Deploy
 
